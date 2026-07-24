@@ -1,0 +1,32 @@
+[
+    {
+        "id": 3,
+        "timestamp": "2026-07-24 14:45:00",
+        "original_text": "hi i am nikkin ms",
+        "translated_text": "नमस्ते, मैं निक्किन एमएस हूं",
+        "detected_language": "English",
+        "output_language": "Hindi",
+        "voice": "hi-IN-MadhurNeural",
+        "audio_file": "7378e916510e438ca521ca00277e21c3.mp3"
+    },
+    {
+        "id": 2,
+        "timestamp": "2026-07-24 14:44:46",
+        "original_text": "hi i am nikkin ms",
+        "translated_text": "नमस्ते, मैं निक्किन एमएस हूं",
+        "detected_language": "English",
+        "output_language": "Hindi",
+        "voice": "hi-IN-SwaraNeural",
+        "audio_file": "4131fff9c64d4c79ba51fd9796613e02.mp3"
+    },
+    {
+        "id": 1,
+        "timestamp": "2026-07-24 14:43:44",
+        "original_text": "hi i am working something in Machine learning and deep learning this is also a project where it uses tts text to speech and etc",
+        "translated_text": "ஹாய் நான் மெஷின் லேர்னிங் மற்றும் டீப் லேர்னிங்கில் ஏதாவது வேலை செய்து வருகிறேன், இதுவும் டிடிஎஸ் டெக்ஸ்ட் டு ஸ்பீச் மற்றும் பலவற்றைப் பயன்படுத்தும் திட்டமாகும்.",
+        "detected_language": "English",
+        "output_language": "Tamil",
+        "voice": "ta-IN-PallaviNeural",
+        "audio_file": "b2bc5528c9684e3e824e1d15f37d0fd5.mp3"
+    }
+]
