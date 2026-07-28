@@ -1,129 +1,108 @@
 """
 language_service.py
 
-Language detection service for the Voice application.
-Supports English, Hindi, and Tamil.
+Language Detection and Management Service.
 """
 
-from langdetect import detect, DetectorFactory, LangDetectException
-
+from config import SUPPORTED_LANGUAGES
 from logger import get_logger
 
-# Make language detection deterministic
-DetectorFactory.seed = 0
+logger = get_logger()
 
-logger = get_logger(__name__)
 
-# ---------------------------------------------------------
-# Language Mapping
-# ---------------------------------------------------------
-
-LANGUAGE_MAP = {
-    "en": "English",
-    "hi": "Hindi",
-    "ta": "Tamil",
-}
-
-# ---------------------------------------------------------
-# Detect Language
-# ---------------------------------------------------------
-
-def detect_language(text: str) -> str:
+class LanguageService:
     """
-    Detects the language of the input text.
-
-    Parameters
-    ----------
-    text : str
-        User input text.
-
-    Returns
-    -------
-    str
-        English | Hindi | Tamil
+    Handles language detection and validation.
     """
 
-    if not text or not text.strip():
-        logger.warning("Empty text received for language detection.")
-        return "English"
+    def __init__(self):
 
-    try:
+        # Reverse mapping:
+        # en -> English
+        self.code_to_language = {
+            code: language
+            for language, code in SUPPORTED_LANGUAGES.items()
+        }
 
-        lang = detect(text)
+        logger.info("Language Service initialized.")
 
-        language = LANGUAGE_MAP.get(lang, "English")
+    # ======================================================
+    # Get Language Name
+    # ======================================================
 
-        logger.info(f"Detected language: {language}")
+    def get_language_name(self, language_code):
+        """
+        Convert language code to readable name.
+        """
 
-        return language
+        return self.code_to_language.get(
+            language_code,
+            "Unknown"
+        )
 
-    except LangDetectException:
+    # ======================================================
+    # Get Language Code
+    # ======================================================
 
-        logger.warning("Language detection failed. Defaulting to English.")
+    def get_language_code(self, language_name):
+        """
+        Convert language name to language code.
+        """
 
-        return "English"
+        return SUPPORTED_LANGUAGES.get(
+            language_name,
+            None
+        )
 
-    except Exception as e:
+    # ======================================================
+    # Supported Language Check
+    # ======================================================
 
-        logger.exception(f"Language detection error: {e}")
+    def is_supported(self, language_code):
+        """
+        Check if Whisper detected a supported language.
+        """
 
-        return "English"
+        return language_code in self.code_to_language
 
+    # ======================================================
+    # Translation Required?
+    # ======================================================
 
-# ---------------------------------------------------------
-# Supported Languages
-# ---------------------------------------------------------
+    def needs_translation(
+        self,
+        detected_language,
+        target_language
+    ):
+        """
+        Determine whether translation is required.
+        """
 
-def get_supported_languages() -> list:
-    """
-    Returns all supported languages.
-    """
+        target_code = self.get_language_code(
+            target_language
+        )
 
-    return list(LANGUAGE_MAP.values())
+        return detected_language != target_code
 
+    # ======================================================
+    # Language Information
+    # ======================================================
 
-# ---------------------------------------------------------
-# Check Supported Language
-# ---------------------------------------------------------
+    def get_language_info(self, language_code):
+        """
+        Return language information.
+        """
 
-def is_supported(language: str) -> bool:
-    """
-    Checks whether the language is supported.
-    """
+        return {
 
-    return language in LANGUAGE_MAP.values()
+            "code": language_code,
 
+            "name": self.get_language_name(
+                language_code
+            ),
 
-# ---------------------------------------------------------
-# Convert Display Name -> Language Code
-# ---------------------------------------------------------
+            "supported": self.is_supported(
+                language_code
+            )
 
-def get_language_code(language: str) -> str:
-    """
-    Converts language name to language code.
-
-    Example:
-        English -> en
-        Tamil -> ta
-        Hindi -> hi
-    """
-
-    reverse = {
-        "English": "en",
-        "Tamil": "ta",
-        "Hindi": "hi",
-    }
-
-    return reverse.get(language, "en")
-
-
-# ---------------------------------------------------------
-# Convert Code -> Display Name
-# ---------------------------------------------------------
-
-def get_language_name(code: str) -> str:
-    """
-    Converts language code to language name.
-    """
-
-    return LANGUAGE_MAP.get(code, "English")
+        }

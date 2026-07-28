@@ -1,192 +1,161 @@
 """
 history_service.py
 
-Stores and manages Voice generation history.
+Conversation History Service.
 """
 
 import json
+import os
 from datetime import datetime
-from pathlib import Path
 
-from config import (
-    HISTORY_FILE,
-    GENERATED_AUDIO_DIR,
-)
-
+from config import HISTORY_DIR, MAX_HISTORY
 from logger import get_logger
 
-logger = get_logger(__name__)
+logger = get_logger()
 
 
-# ==========================================================
-# Internal Helpers
-# ==========================================================
-
-def _load_history():
+class HistoryService:
     """
-    Load history from JSON file.
+    Handles conversation history.
     """
 
-    try:
+    def __init__(self):
 
-        if not HISTORY_FILE.exists():
-            return []
-
-        with open(
-            HISTORY_FILE,
-            "r",
-            encoding="utf-8",
-        ) as file:
-
-            return json.load(file)
-
-    except Exception as e:
-
-        logger.exception(e)
-
-        return []
-
-
-def _save_history(history):
-    """
-    Save history to JSON file.
-    """
-
-    with open(
-        HISTORY_FILE,
-        "w",
-        encoding="utf-8",
-    ) as file:
-
-        json.dump(
-            history,
-            file,
-            indent=4,
-            ensure_ascii=False,
+        self.history_file = os.path.join(
+            HISTORY_DIR,
+            "history.json"
         )
 
+        if not os.path.exists(self.history_file):
 
-# ==========================================================
-# Public APIs
-# ==========================================================
+            with open(self.history_file, "w", encoding="utf-8") as file:
+                json.dump([], file, indent=4)
 
-def save_history(
-    original_text,
-    translated_text,
-    detected_language,
-    output_language,
-    voice,
-    audio_file,
-):
-    """
-    Save a generated speech entry.
-    """
+        logger.info("History Service initialized.")
 
-    history = _load_history()
+    # ======================================================
+    # Load History
+    # ======================================================
 
-    record = {
-
-        "id": len(history) + 1,
-
-        "timestamp": datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        ),
-
-        "original_text": original_text,
-
-        "translated_text": translated_text,
-
-        "detected_language": detected_language,
-
-        "output_language": output_language,
-
-        "voice": voice,
-
-        "audio_file": audio_file,
-    }
-
-    history.insert(0, record)
-
-    _save_history(history)
-
-    logger.info(
-        f"History Saved -> {audio_file}"
-    )
-
-
-def get_history():
-    """
-    Return complete history.
-    """
-
-    return _load_history()
-
-
-def delete_history(history_id):
-    """
-    Delete one history record.
-    """
-
-    history = _load_history()
-
-    new_history = []
-
-    for item in history:
-
-        if item["id"] == history_id:
-
-            try:
-
-                audio = GENERATED_AUDIO_DIR / item["audio_file"]
-
-                if audio.exists():
-
-                    audio.unlink()
-
-            except Exception as e:
-
-                logger.exception(e)
-
-        else:
-
-            new_history.append(item)
-
-    _save_history(new_history)
-
-    logger.info(
-        f"Deleted History {history_id}"
-    )
-
-
-def clear_history():
-    """
-    Delete all history and audio.
-    """
-
-    history = _load_history()
-
-    for item in history:
+    def load_history(self):
 
         try:
 
-            audio = GENERATED_AUDIO_DIR / item["audio_file"]
+            with open(
+                self.history_file,
+                "r",
+                encoding="utf-8"
+            ) as file:
 
-            if audio.exists():
-
-                audio.unlink()
+                return json.load(file)
 
         except Exception as e:
 
             logger.exception(e)
 
-    _save_history([])
+            return []
 
-    logger.info("History Cleared")
+    # ======================================================
+    # Save History
+    # ======================================================
 
+    def save_history(self, history):
 
-def total_generations():
-    """
-    Returns total generated audios.
-    """
+        try:
 
-    return len(_load_history())
+            with open(
+                self.history_file,
+                "w",
+                encoding="utf-8"
+            ) as file:
+
+                json.dump(
+                    history,
+                    file,
+                    indent=4,
+                    ensure_ascii=False
+                )
+
+        except Exception as e:
+
+            logger.exception(e)
+
+    # ======================================================
+    # Add Conversation
+    # ======================================================
+
+    def add_conversation(
+        self,
+        user_message,
+        assistant_message,
+        language,
+        voice
+    ):
+
+        history = self.load_history()
+
+        history.append({
+
+            "timestamp": datetime.now().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+
+            "user": user_message,
+
+            "assistant": assistant_message,
+
+            "language": language,
+
+            "voice": voice
+
+        })
+
+        # Keep only latest conversations
+
+        history = history[-MAX_HISTORY:]
+
+        self.save_history(history)
+
+        logger.info("Conversation saved.")
+
+    # ======================================================
+    # Get History
+    # ======================================================
+
+    def get_history(self):
+
+        return self.load_history()
+
+    # ======================================================
+    # Clear History
+    # ======================================================
+
+    def clear_history(self):
+
+        self.save_history([])
+
+        logger.info("Conversation history cleared.")
+
+        return True
+
+    # ======================================================
+    # Delete One Conversation
+    # ======================================================
+
+    def delete_conversation(self, index):
+
+        history = self.load_history()
+
+        if 0 <= index < len(history):
+
+            history.pop(index)
+
+            self.save_history(history)
+
+            logger.info(
+                f"Deleted conversation #{index}"
+            )
+
+            return True
+
+        return False

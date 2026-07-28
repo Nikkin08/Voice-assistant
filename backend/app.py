@@ -1,253 +1,404 @@
 """
-Voice Backend
---------------
+app.py
 
-Main Flask Application
+Main FastAPI Application
 """
 
-from flask import Flask, jsonify, request, send_from_directory
-from flask_cors import CORS
+import os
 
-from pathlib import Path
-import traceback
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    Form,
+    HTTPException,
+    Depends
+)
+
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from config import (
     HOST,
     PORT,
     DEBUG,
-    GENERATED_AUDIO_DIR,
-    CORS_ORIGINS,
+    GENERATED_AUDIO_DIR
 )
 
 from logger import get_logger
 
-from language_service import detect_language
-from translation_service import translate_text
-from tts_service import generate_speech
-from history_service import (
-    save_history,
-    get_history,
-    clear_history,
-)
-print("app.py started")
-logger = get_logger(__name__)
-
-# ==========================================================
-# Flask
-# ==========================================================
-
-app = Flask(__name__)
-
-CORS(
-    app,
-    resources={r"/*": {"origins": CORS_ORIGINS}},
+from models import (
+    TextChatRequest,
+    HealthResponse
 )
 
-logger.info("Voice Backend Started")
+from dependencies import (
+    get_audio_service,
+    get_vad_service,
+    get_noise_reduction_service,
+    get_whisper_service,
+    get_language_service,
+    get_translation_service,
+    get_llm_service,
+    get_postprocess_service,
+    get_tts_service,
+    get_history_service
+)
+
+import uvicorn
+
+logger = get_logger()
 
 # ==========================================================
-# Home
+# Directories
 # ==========================================================
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.join(os.path.dirname(BASE_DIR), "frontend")
 
-@app.route("/")
-def home():
-    return jsonify(
-        {
-            "application": "Voice",
-            "status": "Running",
-            "version": "1.0.0",
-        }
-    )
+# ==========================================================
+# FastAPI
+# ==========================================================
 
+app = FastAPI(
+    title="Voice Assistant API",
+    description="Multilingual AI Voice Assistant",
+    version="1.0.0"
+)
+
+# ==========================================================
+# CORS
+# ==========================================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=FRONTEND_DIR),
+    name="static"
+)
 
 # ==========================================================
 # Health Check
 # ==========================================================
 
+@app.get("/", include_in_schema=False)
+async def serve_frontend():
+    return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
-@app.route("/health")
-def health():
+@app.get("/health", response_model=HealthResponse)
+async def health():
 
-    return jsonify(
-        {
-            "status": "healthy"
-        }
+    return HealthResponse(
+        status="running",
+        application="Voice Assistant",
+        version="1.0.0"
     )
 
-
 # ==========================================================
-# Text To Speech
+# Voice Chat
 # ==========================================================
 
+@app.post("/voice-chat")
+async def voice_chat(
 
-@app.route("/api/tts", methods=["POST"])
-def tts():
+    audio: UploadFile = File(...),
+    language: str = Form(...),
+    voice: str = Form(...),
+
+    audio_service=Depends(get_audio_service),
+    vad_service=Depends(get_vad_service),
+    noise_service=Depends(get_noise_reduction_service),
+    whisper_service=Depends(get_whisper_service),
+    language_service=Depends(get_language_service),
+    translation_service=Depends(get_translation_service),
+    llm_service=Depends(get_llm_service),
+    postprocess_service=Depends(get_postprocess_service),
+    tts_service=Depends(get_tts_service),
+    history_service=Depends(get_history_service)
+
+):
 
     try:
 
-        data = request.get_json()
+        # ---------------------------------------
+        # Save uploaded audio
+        # ---------------------------------------
 
-        if not data:
-            return jsonify(
-                {
-                    "success": False,
-                    "message": "No JSON received."
-                }
-            ), 400
+        audio_path = audio_service.save_uploaded_audio(audio)
 
-        text = data.get("text", "").strip()
+        # ---------------------------------------
+        # Audio Processing
+        # ---------------------------------------
 
-        target_language = data.get(
-            "language",
-            "English"
+        audio_data = audio_service.preprocess(audio_path)
+
+        audio_data = vad_service.process(audio_data)
+
+        audio_data = noise_service.process(audio_data)
+
+        # ---------------------------------------
+        # Speech To Text
+        # ---------------------------------------
+
+        whisper_result = whisper_service.transcribe(audio_data)
+
+        if not whisper_result["success"]:
+            raise HTTPException(
+                status_code=400,
+                detail=whisper_result["message"]
+            )
+
+        user_text = whisper_result["text"]
+
+        detected_code = whisper_result["language"]
+
+        detected_language = language_service.get_language_name(
+            detected_code
         )
 
-        voice = data.get("voice")
+        # ---------------------------------------
+        # Translation (Input)
+        # ---------------------------------------
 
-        speed = float(
-            data.get("speed", 1.0)
+        prompt = user_text
+
+        if detected_language != language:
+
+            result = translation_service.translate_by_name(
+                user_text,
+                detected_language,
+                language
+            )
+
+            prompt = result["translated_text"]
+
+        # ---------------------------------------
+        # LLM Generation
+        # ---------------------------------------
+
+        llm_result = llm_service.voice_assistant(prompt)
+
+        if llm_result.get("success"):
+            response = llm_result.get("response", "")
+        else:
+            response = llm_result.get("message", "I'm sorry, the language model is unavailable.")
+
+        # ---------------------------------------
+        # Clean Response
+        # ---------------------------------------
+
+        response = postprocess_service.process(response)
+
+        # ---------------------------------------
+        # TTS
+        # ---------------------------------------
+
+        tts_result = tts_service.text_to_speech(
+            response,
+            language,
+            voice
         )
 
-        if not text:
+        # ---------------------------------------
+        # Save History
+        # ---------------------------------------
 
-            return jsonify(
-                {
-                    "success": False,
-                    "message": "Text cannot be empty."
-                }
-            ), 400
-
-        # -------------------------------------
-
-        detected_language = detect_language(text)
-
-        logger.info(
-            f"Detected Language : {detected_language}"
+        history_service.add_conversation(
+            user_text,
+            response,
+            language,
+            voice
         )
 
-        translated_text = translate_text(
-            text=text,
-            source_language=detected_language,
-            target_language=target_language,
-        )
+        if tts_result.get("success"):
+            audio_file = tts_result.get("file_name")
+            audio_url = f"/audio/{audio_file}"
+        else:
+            audio_file = None
+            audio_url = None
 
-        audio_filename = generate_speech(
-            text=translated_text,
-            language=target_language,
-            voice=voice,
-            speed=speed,
-        )
+        logger.info("Returning API response...")
 
-        save_history(
-            original_text=text,
-            translated_text=translated_text,
-            detected_language=detected_language,
-            output_language=target_language,
-            voice=voice,
-            audio_file=audio_filename,
-        )
+        return {
 
-        return jsonify(
-            {
-                "success": True,
-                "audio": f"/audio/{audio_filename}",
-                "original_text": text,
-                "translated_text": translated_text,
-                "detected_language": detected_language,
-                "output_language": target_language,
-            }
-        )
+            "success": True,
+
+            "user_text": user_text,
+
+            "assistant_text": response,
+
+            "detected_language": detected_language,
+
+            "language": language,
+
+            "voice": voice,
+
+            "audio_file": audio_file,
+
+            "audio_url": audio_url
+
+        }
 
     except Exception as e:
 
         logger.exception(e)
 
-        return jsonify(
-            {
-                "success": False,
-                "message": str(e),
-            }
-        ), 500
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
+# ==========================================================
+# Text Chat
+# ==========================================================
+
+@app.post("/text-chat")
+async def text_chat(
+
+    request: TextChatRequest,
+
+    llm_service=Depends(get_llm_service),
+    postprocess_service=Depends(get_postprocess_service),
+    tts_service=Depends(get_tts_service),
+    history_service=Depends(get_history_service)
+
+):
+
+    try:
+
+        llm = llm_service.voice_assistant(
+            request.text
+        )
+
+        if llm.get("success"):
+            response = llm.get("response", "")
+        else:
+            response = llm.get("message", "I'm sorry, the language model is unavailable.")
+
+        response = postprocess_service.process(
+            response
+        )
+
+        tts = tts_service.text_to_speech(
+            response,
+            request.language,
+            request.voice
+        )
+
+        history_service.add_conversation(
+            request.text,
+            response,
+            request.language,
+            request.voice
+        )
+
+        if tts.get("success"):
+            audio_file = tts.get("file_name")
+            audio_url = f"/audio/{audio_file}"
+        else:
+            audio_file = None
+            audio_url = None
+
+        logger.info("Returning API response...")
+
+        return {
+
+            "success": True,
+
+            "assistant_text": response,
+
+            "audio_file": audio_file,
+
+            "audio_url": audio_url
+
+        }
+
+    except Exception as e:
+
+        logger.exception(e)
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+# ==========================================================
+# Download Audio
+# ==========================================================
+
+@app.get("/audio/{filename}")
+async def download_audio(filename: str):
+
+    path = os.path.join(
+        GENERATED_AUDIO_DIR,
+        filename
+    )
+
+    if not os.path.exists(path):
+        raise HTTPException(
+            status_code=404,
+            detail="Audio file not found."
+        )
+
+    return FileResponse(
+        path,
+        media_type="audio/mpeg",
+        filename=filename
+    )
 
 # ==========================================================
 # History
 # ==========================================================
 
+@app.get("/history")
+async def get_history(
 
-@app.route("/api/history", methods=["GET"])
-def history():
+    history_service=Depends(get_history_service)
 
-    return jsonify(
-        get_history()
-    )
+):
 
+    return history_service.get_history()
 
 # ==========================================================
 # Clear History
 # ==========================================================
 
+@app.delete("/history")
+async def clear_history(
 
-@app.route("/api/history/clear", methods=["DELETE"])
-def delete_history():
+    history_service=Depends(get_history_service)
 
-    clear_history()
+):
 
-    return jsonify(
-        {
-            "success": True,
-            "message": "History cleared."
-        }
-    )
+    history_service.clear_history()
 
+    return {
 
-# ==========================================================
-# Audio
-# ==========================================================
+        "success": True,
 
+        "message": "History cleared."
 
-@app.route("/audio/<filename>")
-def audio(filename):
-
-    return send_from_directory(
-        GENERATED_AUDIO_DIR,
-        filename,
-        as_attachment=False,
-    )
-
+    }
 
 # ==========================================================
-# Global Error
+# Run
 # ==========================================================
-
-
-@app.errorhandler(Exception)
-def handle_exception(error):
-
-    logger.error(traceback.format_exc())
-
-    return jsonify(
-        {
-            "success": False,
-            "message": str(error),
-        }
-    ), 500
-
-
-# ==========================================================
-# Main
-# ==========================================================
-
 
 if __name__ == "__main__":
 
-    logger.info(
-        f"Starting Flask Server : http://{HOST}:{PORT}"
-    )
+    logger.info("Starting FastAPI server...")
 
-    app.run(
+    uvicorn.run(
+        "app:app",
         host=HOST,
         port=PORT,
-        debug=DEBUG,
+        reload=DEBUG
     )

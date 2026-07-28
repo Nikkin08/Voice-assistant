@@ -28,5 +28,47 @@
         "output_language": "Tamil",
         "voice": "ta-IN-PallaviNeural",
         "audio_file": "b2bc5528c9684e3e824e1d15f37d0fd5.mp3"
+    },
+    {
+        "timestamp": "2026-07-27 09:24:21",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "",
+        "language": "string",
+        "voice": "string"
+    },
+    {
+        "timestamp": "2026-07-27 09:26:11",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "",
+        "language": "string",
+        "voice": "string"
+    },
+    {
+        "timestamp": "2026-07-27 12:27:47",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "I'm sorry, but I encountered an error while generating a response.",
+        "language": "string",
+        "voice": "string"
+    },
+    {
+        "timestamp": "2026-07-27 12:34:51",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "Hello! That's a nice clear audio sample you've provided. Have a great day as well! If you need any more assistance or have questions, feel free to ask.",
+        "language": "string",
+        "voice": "string"
+    },
+    {
+        "timestamp": "2026-07-28 09:35:51",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "Hello! That's a clear and pleasant recording. Have a great day as well! If you need any assistance or have more recordings to test, feel free to ask.",
+        "language": "string",
+        "voice": "string"
+    },
+    {
+        "timestamp": "2026-07-28 09:41:51",
+        "user": "في الغناء",
+        "assistant": "الغناء هو فن ممتع ومتنوع يشمل العديد من الأنماط والثقافات المختلفة حول العالم. هل هناك شيء具体一点您想了解的，比如某种特定类型的歌曲或文化背景？",
+        "language": "English",
+        "voice": "Female"
     }
 ]

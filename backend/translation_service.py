@@ -1,124 +1,152 @@
 """
 translation_service.py
 
-Handles multilingual translation using deep-translator.
-
-Supported Languages:
-- English
-- Tamil
-- Hindi
+Translation Service
+Handles translation between supported languages.
 """
 
 from deep_translator import GoogleTranslator
 
+from config import SUPPORTED_LANGUAGES
 from logger import get_logger
 
-logger = get_logger(__name__)
-
-# ==========================================================
-# Language Mapping
-# ==========================================================
-
-LANGUAGE_CODES = {
-    "English": "en",
-    "Tamil": "ta",
-    "Hindi": "hi",
-}
+logger = get_logger()
 
 
-# ==========================================================
-# Translate Text
-# ==========================================================
-
-def translate_text(
-    text: str,
-    source_language: str,
-    target_language: str,
-) -> str:
+class TranslationService:
     """
-    Translate text from source language to target language.
-
-    Parameters
-    ----------
-    text : str
-    source_language : str
-        English / Tamil / Hindi
-    target_language : str
-        English / Tamil / Hindi
-
-    Returns
-    -------
-    str
-        Translated text
+    Translation Service.
     """
 
-    if not text:
-        return ""
+    def __init__(self):
+        logger.info("Translation Service initialized.")
 
-    try:
+    # ======================================================
+    # Translate Text
+    # ======================================================
 
-        source_code = LANGUAGE_CODES.get(source_language, "en")
-        target_code = LANGUAGE_CODES.get(target_language, "en")
+    def translate(
+        self,
+        text,
+        source_language,
+        target_language
+    ):
+        """
+        Translate text from source language to target language.
 
-        # No translation required
-        if source_code == target_code:
+        Parameters
+        ----------
+        text : str
+        source_language : str
+            Language code (en, ta, hi)
+        target_language : str
+            Language code (en, ta, hi)
+
+        Returns
+        -------
+        dict
+        """
+
+        try:
+
+            if not text.strip():
+
+                return {
+                    "success": False,
+                    "translated_text": "",
+                    "message": "Empty text."
+                }
+
+            if source_language == target_language:
+
+                return {
+                    "success": True,
+                    "translated_text": text,
+                    "message": "Translation not required."
+                }
+
+            translated_text = GoogleTranslator(
+                source=source_language,
+                target=target_language
+            ).translate(text)
+
             logger.info(
-                "Translation skipped (same language)."
+                f"Translated {source_language} → {target_language}"
             )
-            return text
 
-        translated = GoogleTranslator(
-            source=source_code,
-            target=target_code,
-        ).translate(text)
+            return {
 
-        logger.info(
-            f"Translated {source_language} -> {target_language}"
+                "success": True,
+
+                "translated_text": translated_text,
+
+                "message": "Translation successful."
+
+            }
+
+        except Exception as e:
+
+            logger.exception("Translation failed.")
+
+            return {
+
+                "success": False,
+
+                "translated_text": text,
+
+                "message": str(e)
+
+            }
+
+    # ======================================================
+    # Language Name → Code
+    # ======================================================
+
+    def get_language_code(
+        self,
+        language_name
+    ):
+        """
+        Convert language name to language code.
+        """
+
+        return SUPPORTED_LANGUAGES.get(language_name)
+
+    # ======================================================
+    # Translate Using Language Names
+    # ======================================================
+
+    def translate_by_name(
+        self,
+        text,
+        source_name,
+        target_name
+    ):
+        """
+        Translate using language names.
+
+        Example:
+            English -> Tamil
+        """
+
+        source = self.get_language_code(source_name)
+
+        target = self.get_language_code(target_name)
+
+        if source is None or target is None:
+
+            return {
+
+                "success": False,
+
+                "translated_text": text,
+
+                "message": "Unsupported language."
+
+            }
+
+        return self.translate(
+            text,
+            source,
+            target
         )
-
-        return translated
-
-    except Exception as e:
-
-        logger.exception(
-            f"Translation failed: {e}"
-        )
-
-        # Return original text if translation fails
-        return text
-
-
-# ==========================================================
-# Get Supported Languages
-# ==========================================================
-
-def get_supported_languages():
-    """
-    Returns supported language names.
-    """
-
-    return list(LANGUAGE_CODES.keys())
-
-
-# ==========================================================
-# Get Language Code
-# ==========================================================
-
-def get_language_code(language: str):
-    """
-    Returns ISO language code.
-    """
-
-    return LANGUAGE_CODES.get(language, "en")
-
-
-# ==========================================================
-# Validate Language
-# ==========================================================
-
-def is_supported(language: str):
-    """
-    Check whether a language is supported.
-    """
-
-    return language in LANGUAGE_CODES

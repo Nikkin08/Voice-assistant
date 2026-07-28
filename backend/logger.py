@@ -1,71 +1,58 @@
 """
 logger.py
 
-Central logging configuration for the Voice application.
+Centralized logging configuration for the Voice Assistant.
 """
 
-from pathlib import Path
 import logging
-from logging.handlers import RotatingFileHandler
+import os
 
 from config import LOG_DIR, LOG_FILE, LOG_LEVEL
 
 # ==========================================================
-# Ensure log directory exists
+# Create Log Directory
 # ==========================================================
 
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+os.makedirs(LOG_DIR, exist_ok=True)
 
 # ==========================================================
 # Logger
 # ==========================================================
 
-LOGGER_NAME = "voice"
+logger = logging.getLogger("VoiceAssistant")
 
-logger = logging.getLogger(LOGGER_NAME)
-
+# Prevent duplicate handlers
 if not logger.handlers:
 
     logger.setLevel(getattr(logging, LOG_LEVEL.upper(), logging.INFO))
 
     formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+        "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S"
     )
 
-    # ---------------- Console ---------------- #
+    # ------------------------------------------------------
+    # Console Logger
+    # ------------------------------------------------------
 
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
 
-    # ---------------- File ---------------- #
+    # ------------------------------------------------------
+    # File Logger
+    # ------------------------------------------------------
 
-    file_handler = RotatingFileHandler(
-        filename=LOG_FILE,
-        maxBytes=5 * 1024 * 1024,   # 5 MB
-        backupCount=5,
+    file_handler = logging.FileHandler(
+        LOG_FILE,
         encoding="utf-8"
     )
-
     file_handler.setFormatter(formatter)
-
-    logger.addHandler(console_handler)
     logger.addHandler(file_handler)
 
-    logger.propagate = False
-
-logger.info("Voice Logger initialized.")
-
-
 # ==========================================================
-# Helper Functions
+# Export Logger
 # ==========================================================
 
-def get_logger(name: str = LOGGER_NAME):
-    """
-    Returns a child logger.
-
-    Example:
-        logger = get_logger(__name__)
-    """
-    return logger.getChild(name)
+def get_logger():
+    return logger
