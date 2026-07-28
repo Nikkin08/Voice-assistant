@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>AI Voice Assistant</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/style.css"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+</head>
+
+<body>
+
+    <!-- ========================================= -->
+    <!-- Main Container -->
+    <!-- ========================================= -->
+
+    <div class="app">
+
+        <!-- ========================================= -->
+        <!-- Header -->
+        <!-- ========================================= -->
+
+        <header class="top-bar">
+
+            <button
+                id="settingsBtn"
+                class="settings-button"
+            >
+
+                ⚙
+
+            </button>
+
+            <h1>
+
+                AI Voice Assistant
+
+            </h1>
+
+        </header>
+
+        <!-- ========================================= -->
+        <!-- Settings Popup -->
+        <!-- ========================================= -->
+
+        <div
+            id="settingsPopup"
+            class="settings-popup"
+        >
+
+            <div class="setting-group">
+
+                <label>
+
+                    Voice
+
+                </label>
+
+                <select id="voiceSelect">
+
+                    <option>
+
+                        Female
+
+                    </option>
+
+                    <option>
+
+                        Male
+
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="setting-group">
+
+                <label>
+
+                    Language
+
+                </label>
+
+                <select id="languageSelect">
+
+                    <option>
+
+                        English
+
+                    </option>
+
+                    <option>
+
+                        Tamil
+
+                    </option>
+
+                    <option>
+
+                        Hindi
+
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <!-- ========================================= -->
+        <!-- Chat Area -->
+        <!-- ========================================= -->
+
+        <main
+            id="chatContainer"
+            class="chat-container"
+        >
+
+            <!-- Welcome Screen -->
+
+            <div
+                id="welcomeScreen"
+                class="welcome-screen"
+            >
+
+                <button
+                    id="recordButton"
+                    class="record-button"
+                >
+
+                    🎤
+
+                </button>
+
+                <p>
+
+                    Tap to Speak
+
+                </p>
+
+            </div>
+
+        </main>
+
+        <!-- ========================================= -->
+        <!-- Composer -->
+        <!-- ========================================= -->
+
+        <footer class="composer">
+
+            <!-- Upload -->
+
+            <label
+                for="audioUpload"
+                class="icon-button"
+            >
+
+                📎
+
+            </label>
+
+            <input
+                id="audioUpload"
+                type="file"
+                accept=".wav,.mp3,.m4a,.ogg,.webm,.aac"
+                hidden
+            >
+
+            <!-- Input -->
+
+            <input
+                id="messageInput"
+                type="text"
+                placeholder="Ask anything..."
+            >
+
+            <!-- Mic -->
+
+            <button
+                id="composerMic"
+                class="icon-button"
+            >
+
+                🎤
+
+            </button>
+
+            <!-- Send -->
+
+            <button
+                id="sendButton"
+                class="send-button"
+            >
+
+                ➜
+
+            </button>
+
+        </footer>
+
+    </div>
+
+    <script src="/static/script.js"></script>
+
+</body>
+
+</html>
