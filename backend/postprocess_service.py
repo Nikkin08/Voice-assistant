@@ -120,6 +120,22 @@ class PostProcessService:
         return text
 
     # ======================================================
+    # Remove Hallucinations & Special Tokens
+    # ======================================================
+
+    def remove_hallucinations(self, text):
+        """
+        Remove ChatML tokens and hallucinated prefixes.
+        """
+        # Remove ChatML or special tokens e.g., <|im_start|>, <|assistant|>, <|endoftext|>
+        text = re.sub(r"<\|.*?\|>", "", text)
+        
+        # Remove hallucinated prefixes like "Assistant:", "User:", "System:"
+        text = re.sub(r"^(Assistant|System|User|AI):\s*", "", text, flags=re.IGNORECASE|re.MULTILINE)
+        
+        return text
+
+    # ======================================================
     # Complete Processing
     # ======================================================
 
@@ -129,6 +145,8 @@ class PostProcessService:
         """
 
         logger.info("Cleaning LLM response...")
+
+        text = self.remove_hallucinations(text)
 
         text = self.remove_markdown(text)
 

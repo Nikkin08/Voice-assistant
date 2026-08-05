@@ -17,6 +17,7 @@ from llm_service import LLMService
 from postprocess_service import PostProcessService
 from tts_service import TTSService
 from history_service import HistoryService
+from context_manager import ContextManager
 
 logger = get_logger()
 
@@ -45,6 +46,8 @@ postprocess_service = PostProcessService()
 tts_service = TTSService()
 
 history_service = HistoryService()
+
+context_manager = ContextManager(history_service)
 
 logger.info("All backend services initialized successfully.")
 
@@ -91,3 +94,7 @@ def get_tts_service():
 
 def get_history_service():
     return history_service
+
+
+def get_context_manager():
+    return context_manager

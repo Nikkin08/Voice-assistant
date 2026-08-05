@@ -1,317 +1,274 @@
 // ==========================================
-// Elements
+// AI Voice Assistant — Main Entry Point
 // ==========================================
 
-const settingsBtn = document.getElementById("settingsBtn");
-const settingsPopup = document.getElementById("settingsPopup");
+import { showToast } from './modules/toast.js';
+import { transcribeAudio, sendTextChat, getAudioUrl } from './modules/api.js';
+import { initSettings, getVoice, getLanguage } from './modules/settings.js';
+import { initAudioPlayer, playAudio, interruptAudio } from './modules/audio.js';
+import { initAudio, startRecording, stopRecording, cancelRecording, isRecording } from './modules/recorder.js';
+import { initChat, addMessage, showTypingIndicator, removeTypingIndicator } from './modules/chat.js';
 
-const sendButton = document.getElementById("sendButton");
-const messageInput = document.getElementById("messageInput");
+// DOM References
+const mainVoiceBtn = document.getElementById('mainVoiceBtn');
+const endConversationBtn = document.getElementById('endConversationBtn');
+const muteBtn = document.getElementById('muteBtn');
+const voiceStatus = document.getElementById('voiceStatus');
 
-const chatContainer = document.getElementById("chatContainer");
-const welcomeScreen = document.getElementById("welcomeScreen");
+const iconPlay = document.getElementById('iconPlay');
+const iconStop = document.getElementById('iconStop');
+const iconUnmuted = document.getElementById('iconUnmuted');
+const iconMuted = document.getElementById('iconMuted');
 
-const recordButton = document.getElementById("recordButton");
-const composerMic = document.getElementById("composerMic");
+const waveformCanvas = document.getElementById('waveformCanvas');
+const visualSpinner = document.getElementById('visualSpinner');
+const visualTyping = document.getElementById('visualTyping');
+const visualAvatar = document.getElementById('visualAvatar');
 
-const audioUpload = document.getElementById("audioUpload");
-const uploadLabel = document.querySelector('label[for="audioUpload"]');
-
-const voiceSelect = document.getElementById("voiceSelect");
-const languageSelect = document.getElementById("languageSelect");
-
-// ==========================================
 // State
-// ==========================================
-const API = "";
-let isProcessing = false;
-let mediaRecorder = null;
-let audioChunks = [];
-let statusInterval = null;
+let isMuted = false;
+let currentLoop = false; 
 
-// ==========================================
-// Settings Popup
-// ==========================================
-settingsBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    settingsPopup.classList.toggle("show");
-});
+// Debug Mode: append ?debug=true to URL
+const urlParams = new URLSearchParams(window.location.search);
+const DEBUG_MODE = urlParams.has('debug');
 
-document.addEventListener("click", (e) => {
-    if (!settingsPopup.contains(e.target)) {
-        settingsPopup.classList.remove("show");
-    }
-});
-
-// ==========================================
-// UI Helpers
-// ==========================================
-function removeWelcomeScreen() {
-    if (welcomeScreen && welcomeScreen.parentNode) {
-        welcomeScreen.remove();
-    }
+export function init() {
+    initChat();
+    initSettings();
+    initAudioPlayer();
+    bindEvents();
+    setState('idle');
 }
 
-function setUIState(processing) {
-    isProcessing = processing;
-    messageInput.disabled = processing;
-    sendButton.disabled = processing;
-    audioUpload.disabled = processing;
-    
-    if (processing) {
-        uploadLabel.classList.add("disabled");
-        composerMic.classList.add("disabled");
-        sendButton.innerHTML = '<span class="loading-spinner"></span>';
+function bindEvents() {
+    mainVoiceBtn.addEventListener('click', handleMainAction);
+    endConversationBtn.addEventListener('click', endConversation);
+    muteBtn.addEventListener('click', toggleMute);
+}
+
+function toggleMute() {
+    isMuted = !isMuted;
+    if (isMuted) {
+        iconUnmuted.style.display = 'none';
+        iconMuted.style.display = 'block';
+        interruptAudio();
     } else {
-        uploadLabel.classList.remove("disabled");
-        composerMic.classList.remove("disabled");
-        sendButton.innerHTML = "➜";
+        iconUnmuted.style.display = 'block';
+        iconMuted.style.display = 'none';
     }
 }
 
-// ==========================================
-// Message Bubbles
-// ==========================================
-function addMessage(text, sender) {
-    if (!text) return null;
-    removeWelcomeScreen();
-    removeTyping();
-
-    const wrapper = document.createElement("div");
-    wrapper.className = sender === "user" ? "message-row user" : "message-row assistant";
-
-    const bubble = document.createElement("div");
-    bubble.className = sender === "user" ? "message user-message" : "message assistant-message";
-    bubble.innerText = text;
-
-    wrapper.appendChild(bubble);
-    chatContainer.appendChild(wrapper);
-    chatContainer.scrollTop = chatContainer.scrollHeight;
-
-    return bubble;
+function setBodyState(state) {
+    document.body.setAttribute('data-voice-state', state);
 }
 
-function displayError(msg) {
-    addMessage(msg, "assistant");
+function hideAllVisuals() {
+    waveformCanvas.style.display = 'none';
+    visualSpinner.style.display = 'none';
+    visualTyping.style.display = 'none';
+    visualAvatar.style.display = 'none';
 }
 
-// ==========================================
-// Typing & Status Indicator
-// ==========================================
-function showTyping(initialStatus = "Thinking...") {
-    removeWelcomeScreen();
-    removeTyping();
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "message-row assistant";
-    wrapper.id = "typing";
-
-    const bubble = document.createElement("div");
-    bubble.className = "message assistant-message";
+function setState(state) {
+    setBodyState(state);
+    hideAllVisuals();
     
-    bubble.innerHTML = `
-        <div class="typing-indicator">
-            <span></span><span></span><span></span>
-        </div>
-        <div id="typingStatus" class="status-message" style="margin-top: 8px;">${initialStatus}</div>
-    `;
-
-    wrapper.appendChild(bubble);
-    chatContainer.appendChild(wrapper);
-    chatContainer.scrollTop = chatContainer.scrollHeight;
-}
-
-function updateTypingStatus(status) {
-    const statusEl = document.getElementById("typingStatus");
-    if (statusEl) {
-        statusEl.innerText = status;
+    switch (state) {
+        case 'idle':
+            voiceStatus.textContent = "Idle";
+            iconPlay.style.display = 'block';
+            iconStop.style.display = 'none';
+            endConversationBtn.style.display = 'none';
+            break;
+        case 'ready':
+            voiceStatus.textContent = "Ready to Listen";
+            iconPlay.style.display = 'block';
+            iconStop.style.display = 'none';
+            endConversationBtn.style.display = 'none';
+            break;
+        case 'listening':
+            voiceStatus.textContent = "Listening...";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            waveformCanvas.style.display = 'block';
+            break;
+        case 'recording':
+            voiceStatus.textContent = "Recording...";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            waveformCanvas.style.display = 'block';
+            break;
+        case 'uploading':
+            voiceStatus.textContent = "Uploading...";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            visualSpinner.style.display = 'block';
+            break;
+        case 'transcribing':
+            voiceStatus.textContent = "Transcribing...";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            visualSpinner.style.display = 'block';
+            break;
+        case 'thinking':
+            voiceStatus.textContent = "Thinking...";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            visualTyping.style.display = 'flex';
+            break;
+        case 'speaking':
+            voiceStatus.textContent = "Speaking";
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+            endConversationBtn.style.display = 'block';
+            visualAvatar.style.display = 'block';
+            break;
     }
 }
 
-function removeTyping() {
-    const typing = document.getElementById("typing");
-    if (typing) {
-        typing.remove();
-    }
-    if (statusInterval) {
-        clearInterval(statusInterval);
-        statusInterval = null;
-    }
-}
-
-function startStatusCycle(statuses, intervalMs = 2000) {
-    let index = 0;
-    statusInterval = setInterval(() => {
-        index = Math.min(index + 1, statuses.length - 1);
-        updateTypingStatus(statuses[index]);
-    }, intervalMs);
-}
-
-// ==========================================
-// Chat Logic
-// ==========================================
-async function sendMessage() {
-    if (isProcessing) return;
-    const text = messageInput.value.trim();
-    if (text === "") return;
-
-    addMessage(text, "user");
-    messageInput.value = "";
+async function handleMainAction() {
+    const state = document.body.getAttribute('data-voice-state');
     
-    setUIState(true);
-    showTyping("Generating response...");
-    
-    startStatusCycle(["Generating response...", "Generating speech..."], 2500);
+    if (state === 'idle' || state === 'ready') {
+        // Start Assistant
+        currentLoop = true;
+        try {
+            await initAudio();
+            setState('ready');
+            startAssistantLoop();
+        } catch (err) {
+            console.error(err);
+            showToast("Microphone permission denied", "error");
+            setState('idle');
+        }
+    } 
+    else if (state === 'listening' || state === 'recording') {
+        // Force stop recording early
+        stopRecording();
+    }
+    else if (state === 'speaking') {
+        // Interrupt speech and return to listening
+        interruptAudio();
+    }
+}
 
+async function startAssistantLoop() {
+    if (!currentLoop) return;
+    
+    setState('listening');
+    
     try {
-        const response = await fetch(`${API}/text-chat`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                text: text,
-                voice: voiceSelect.value,
-                language: languageSelect.value
-            })
+        const recordResult = await startRecording(() => {
+            setState('recording');
         });
-
-        const data = await response.json();
-        removeTyping();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Server error");
+        
+        if (!recordResult) {
+            if (currentLoop) setState('listening');
+            return; // Cancelled
         }
 
-        if (data.assistant_text) {
-            addMessage(data.assistant_text, "assistant");
+        const { blob: audioBlob, duration, size } = recordResult;
+
+        if (duration < 0.5) {
+            throw new Error("Recording too short. Please try again.");
         }
-        if (data.audio_url) {
-            const audio = new Audio(API + data.audio_url);
-            audio.play();
+        
+        if (size === 0) {
+            throw new Error("Empty audio received. Please check your microphone.");
         }
-    } catch (err) {
-        removeTyping();
-        displayError(err.message || "Unable to connect to the backend.");
-        console.error(err);
-    } finally {
-        setUIState(false);
-    }
-}
-
-// ==========================================
-// Events
-// ==========================================
-sendButton.addEventListener("click", sendMessage);
-
-messageInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-    }
-});
-
-// ==========================================
-// Upload Logic
-// ==========================================
-async function handleAudioUpload(file, userBubble) {
-    if (isProcessing) return;
-    setUIState(true);
-    showTyping("Uploading audio...");
-    
-    const statuses = [
-        "Processing audio...", 
-        "Removing noise...", 
-        "Transcribing speech...", 
-        "Generating response...", 
-        "Generating speech..."
-    ];
-    startStatusCycle(statuses, 2000);
-
-    const formData = new FormData();
-    formData.append("audio", file);
-    formData.append("voice", voiceSelect.value);
-    formData.append("language", languageSelect.value);
-
-    try {
-        const response = await fetch(`${API}/voice-chat`, {
-            method: "POST",
-            body: formData
-        });
-
-        const data = await response.json();
-        removeTyping();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Server error");
+        
+        setState('uploading');
+        
+        setState('transcribing');
+        const language = getLanguage();
+        const transcribeResult = await transcribeAudio(audioBlob, language);
+        
+        if (transcribeResult.timings) {
+            console.log("Transcribe Timings:", transcribeResult.timings);
         }
-
-        if (data.user_text && userBubble) {
-            userBubble.innerText = data.user_text;
-        } else if (data.user_text) {
-            addMessage(data.user_text, "user");
+        
+        if (!transcribeResult.success) throw new Error("Transcription failed");
+        
+        const userText = transcribeResult.text;
+        
+        if (transcribeResult.is_low_confidence) {
+            addMessage("*(Inaudible)*", 'user');
+        } else {
+            addMessage(userText, 'user');
         }
+        
+        if (!currentLoop) return;
 
-        if (data.assistant_text) {
-            addMessage(data.assistant_text, "assistant");
+        // 2. LLM + TTS
+        setState('thinking');
+        showTypingIndicator();
+        
+        const voice = getVoice();
+        const chatResult = await sendTextChat(userText, voice, language);
+        
+        if (chatResult.timings) {
+            console.log("LLM/TTS Timings:", chatResult.timings);
         }
-        if (data.audio_url) {
-            const audio = new Audio(API + data.audio_url);
-            audio.play();
+        
+        removeTypingIndicator();
+        
+        if (!currentLoop) return;
+
+        addMessage(chatResult.assistant_text, 'assistant');
+        
+        if (DEBUG_MODE) {
+            console.table({
+                "Recording Duration (s)": duration.toFixed(2),
+                "Audio Size (bytes)": size,
+                "Detected Language": transcribeResult.language,
+                "Whisper Confidence": transcribeResult.confidence?.toFixed(2),
+                "Upload & Preprocess (s)": transcribeResult.timings?.upload_process_time,
+                "Whisper (s)": transcribeResult.timings?.whisper_time,
+                "LLM (s)": chatResult.timings?.llm_time,
+                "TTS (s)": chatResult.timings?.tts_time,
+                "Total Time (s)": chatResult.timings?.total_time
+            });
         }
-    } catch (err) {
-        removeTyping();
-        displayError(err.message || "Could not understand the audio.");
-        console.error(err);
-    } finally {
-        setUIState(false);
-    }
-}
-
-audioUpload.addEventListener("change", () => {
-    if (audioUpload.files.length > 0) {
-        const bubble = addMessage("🎤 Uploaded audio", "user");
-        handleAudioUpload(audioUpload.files[0], bubble);
-        audioUpload.value = ""; // Reset
-    }
-});
-
-// ==========================================
-// Microphone Recording
-// ==========================================
-async function toggleRecording(button) {
-    if (isProcessing) return;
-
-    if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-        button.classList.remove("recording");
-        return;
-    }
-
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-
-        mediaRecorder.ondataavailable = event => {
-            if (event.data.size > 0) {
-                audioChunks.push(event.data);
+        
+        if (!isMuted && chatResult.audio_url) {
+            setState('speaking');
+            const finished = await playAudio(getAudioUrl(chatResult.audio_url));
+            if (currentLoop) {
+                startAssistantLoop(); // Loop back to listening when finished or interrupted
             }
-        };
-
-        mediaRecorder.onstop = () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            stream.getTracks().forEach(track => track.stop());
-            
-            const bubble = addMessage("🎤 Voice message", "user");
-            handleAudioUpload(audioBlob, bubble);
-        };
-
-        mediaRecorder.start();
-        button.classList.add("recording");
+        } else {
+            // Muted -> Pause briefly then loop
+            setTimeout(() => {
+                if (currentLoop) startAssistantLoop();
+            }, 2000);
+        }
+        
     } catch (err) {
-        console.error("Microphone access denied:", err);
-        displayError("Microphone access denied or not available.");
+        removeTypingIndicator();
+        console.error(err);
+        showToast(err.message, "error");
+        
+        // Return to listening after error
+        setTimeout(() => {
+            if (currentLoop) startAssistantLoop();
+        }, 1500);
     }
 }
 
-if (recordButton) recordButton.addEventListener("click", () => toggleRecording(recordButton));
-if (composerMic) composerMic.addEventListener("click", () => toggleRecording(composerMic));
+function endConversation() {
+    currentLoop = false;
+    cancelRecording();
+    interruptAudio();
+    setState('idle');
+}
+
+// Auto-init
+document.addEventListener('DOMContentLoaded', () => {
+    init();
+});

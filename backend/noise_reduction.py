@@ -50,8 +50,8 @@ class NoiseReductionService:
             cleaned_audio = nr.reduce_noise(
                 y=audio,
                 sr=self.sample_rate,
-                stationary=False,
-                prop_decrease=1.0,
+                stationary=True,
+                prop_decrease=0.4,
             )
 
             logger.info("Noise reduction completed successfully.")

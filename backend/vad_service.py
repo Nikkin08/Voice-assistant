@@ -60,6 +60,9 @@ class VADService:
             audio_tensor,
             self.model,
             sampling_rate=self.sample_rate,
+            min_speech_duration_ms=250,
+            min_silence_duration_ms=1000,
+            speech_pad_ms=400
         )
 
         logger.info(f"Detected {len(timestamps)} speech segment(s).")

@@ -1,235 +1,121 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>AI Voice Assistant</title>
-
-    <link
-        rel="stylesheet"
-        href="/static/style.css"
-    >
-
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
-
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice-First AI Assistant</title>
+    <meta name="description" content="Premium Voice-First AI Assistant">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
 </head>
+<body data-voice-state="idle">
 
-<body>
-
-    <!-- ========================================= -->
-    <!-- Main Container -->
-    <!-- ========================================= -->
+    <div id="toastContainer" class="toast-container"></div>
 
     <div class="app">
-
-        <!-- ========================================= -->
         <!-- Header -->
-        <!-- ========================================= -->
-
-        <header class="top-bar">
-
-            <button
-                id="settingsBtn"
-                class="settings-button"
-            >
-
-                ⚙
-
+        <header class="header">
+            <button id="settingsBtn" class="header__btn header__btn--settings" aria-label="Settings">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
             </button>
-
-            <h1>
-
-                AI Voice Assistant
-
-            </h1>
-
+            <h1 class="header__title">AI Assistant</h1>
+            <button id="muteBtn" class="header__btn header__btn--mute" aria-label="Mute Assistant">
+                <svg id="iconUnmuted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg id="iconMuted" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
         </header>
 
-        <!-- ========================================= -->
-        <!-- Settings Popup -->
-        <!-- ========================================= -->
-
-        <div
-            id="settingsPopup"
-            class="settings-popup"
-        >
-
-            <div class="setting-group">
-
-                <label>
-
-                    Voice
-
-                </label>
-
-                <select id="voiceSelect">
-
-                    <option>
-
-                        Female
-
-                    </option>
-
-                    <option>
-
-                        Male
-
-                    </option>
-
-                </select>
-
+        <!-- Settings Overlay & Modal -->
+        <div id="settingsOverlay" class="settings-overlay"></div>
+        <div id="settingsModal" class="settings">
+            <div class="settings__header">
+                <span class="settings__title">Settings</span>
+                <button id="closeSettingsBtn" class="settings__close" aria-label="Close settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
-
-            <div class="setting-group">
-
-                <label>
-
-                    Language
-
-                </label>
-
-                <select id="languageSelect">
-
-                    <option>
-
-                        English
-
-                    </option>
-
-                    <option>
-
-                        Tamil
-
-                    </option>
-
-                    <option>
-
-                        Hindi
-
-                    </option>
-
-                </select>
-
+            <div class="settings__body">
+                <div class="settings__group">
+                    <label for="voiceSelect">Voice</label>
+                    <select id="voiceSelect">
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                    </select>
+                </div>
+                <div class="settings__group">
+                    <label for="languageSelect">Language</label>
+                    <select id="languageSelect">
+                        <option value="English">English</option>
+                        <option value="Tamil">Tamil</option>
+                        <option value="Hindi">Hindi</option>
+                    </select>
+                </div>
             </div>
-
         </div>
 
-        <!-- ========================================= -->
-        <!-- Chat Area -->
-        <!-- ========================================= -->
-
-        <main
-            id="chatContainer"
-            class="chat-container"
-        >
-
-            <!-- Welcome Screen -->
-
-            <div
-                id="welcomeScreen"
-                class="welcome-screen"
-            >
-
-                <button
-                    id="recordButton"
-                    class="record-button"
-                >
-
-                    🎤
-
-                </button>
-
-                <p>
-
-                    Tap to Speak
-
-                </p>
-
+        <!-- Chat Container (History Only) -->
+        <main id="chatContainer" class="chat">
+            <div id="welcomeScreen" class="welcome">
+                <div class="welcome__icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27a7 7 0 0 1-12.46 0H6a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+                        <circle cx="9" cy="15" r="1" fill="currentColor"/>
+                        <circle cx="15" cy="15" r="1" fill="currentColor"/>
+                    </svg>
+                </div>
+                <h2 class="welcome__heading">Ready to talk</h2>
+                <p class="welcome__sub">Press start to begin</p>
             </div>
-
         </main>
 
-        <!-- ========================================= -->
-        <!-- Composer -->
-        <!-- ========================================= -->
+        <!-- Voice Control Dashboard -->
+        <footer class="voice-dashboard">
+            <div id="voiceStatus" class="voice-dashboard__status">Idle</div>
 
-        <footer class="composer">
-
-            <!-- Upload -->
-
-            <label
-                for="audioUpload"
-                class="icon-button"
-            >
-
-                📎
-
-            </label>
-
-            <input
-                id="audioUpload"
-                type="file"
-                accept=".wav,.mp3,.m4a,.ogg,.webm,.aac"
-                hidden
-            >
-
-            <!-- Input -->
-
-            <input
-                id="messageInput"
-                type="text"
-                placeholder="Ask anything..."
-            >
-
-            <!-- Mic -->
-
-            <button
-                id="composerMic"
-                class="icon-button"
-            >
-
-                🎤
-
-            </button>
-
-            <!-- Send -->
-
-            <button
-                id="sendButton"
-                class="send-button"
-            >
-
-                ➜
-
-            </button>
-
+            <div class="voice-dashboard__visuals">
+                <canvas id="waveformCanvas" class="visual-waveform" style="display: none;"></canvas>
+                
+                <div id="visualSpinner" class="visual-spinner" style="display: none;">
+                    <div class="spinner-ring"></div>
+                </div>
+                
+                <div id="visualTyping" class="visual-typing" style="display: none;">
+                    <span></span><span></span><span></span>
+                </div>
+                
+                <div id="visualAvatar" class="visual-avatar" style="display: none;">
+                    <div class="avatar-glow"></div>
+                </div>
+            </div>
+            
+            <div class="voice-dashboard__controls">
+                <button id="mainVoiceBtn" class="btn-voice-main" aria-label="Start Assistant">
+                    <!-- Play Icon (Start) -->
+                    <svg id="iconPlay" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    <!-- Stop Icon (Stop Recording/Interrupt) -->
+                    <svg id="iconStop" style="display:none;" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
+                </button>
+                <button id="endConversationBtn" class="btn-voice-end" aria-label="End Conversation" style="display: none;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
         </footer>
 
     </div>
 
-    <script src="/static/script.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="/static/script.js" type="module"></script>
 </body>
-
 </html>

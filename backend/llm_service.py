@@ -51,18 +51,15 @@ class LLMService:
 
     def generate_response(
         self,
-        prompt,
-        system_prompt=None
+        messages
     ):
         """
-        Generate a response from Qwen.
+        Generate a response from Qwen using a message history.
 
         Parameters
         ----------
-        prompt : str
-            User input.
-        system_prompt : str, optional
-            Additional system instruction.
+        messages : list
+            List of message dictionaries e.g. [{"role": "user", "content": "..."}]
 
         Returns
         -------
@@ -77,20 +74,14 @@ class LLMService:
                     "message": "LLM model is unavailable."
                 }
 
-            if not prompt.strip():
+            if not messages:
                 return {
                     "success": False,
                     "response": "",
-                    "message": "Prompt is empty."
+                    "message": "Messages list is empty."
                 }
 
             logger.info("Generating response...")
-            
-            messages = []
-            if system_prompt:
-                messages.append({"role": "system", "content": system_prompt})
-            
-            messages.append({"role": "user", "content": prompt})
 
             text = self.tokenizer.apply_chat_template(
                 messages,
@@ -114,9 +105,10 @@ class LLMService:
                 outputs = self.model.generate(
                     input_ids=input_ids,
                     attention_mask=attention_mask,
-                    max_new_tokens=512,
-                    temperature=0.7,
+                    max_new_tokens=150,
+                    temperature=0.6,
                     top_p=0.9,
+                    repetition_penalty=1.1,
                     do_sample=True,
                     pad_token_id=self.tokenizer.eos_token_id
                 )
@@ -146,13 +138,12 @@ class LLMService:
 
     def chat(
         self,
-        user_message
+        messages
     ):
         """
-        Basic chat interface.
+        Basic chat interface using message history.
         """
-
-        return self.generate_response(user_message)
+        return self.generate_response(messages)
 
     # ======================================================
     # Voice Assistant
@@ -160,15 +151,9 @@ class LLMService:
 
     def voice_assistant(
         self,
-        user_message
+        messages
     ):
         """
-        Generate a conversational response suitable for speech.
+        Generate a conversational response using pre-formatted message context.
         """
-
-        system_prompt = "You are a helpful multilingual AI Voice Assistant."
-
-        return self.generate_response(
-            prompt=user_message,
-            system_prompt=system_prompt
-        )
+        return self.generate_response(messages)

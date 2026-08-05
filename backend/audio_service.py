@@ -63,8 +63,9 @@ class AudioService:
             with open(temp_file.name, "wb") as buffer:
                 shutil.copyfileobj(file.file, buffer)
 
+            size = os.path.getsize(temp_file.name)
             logger.info(
-                f"Uploaded audio saved successfully: {temp_file.name}"
+                f"Uploaded audio saved successfully: {temp_file.name} (Size: {size} bytes)"
             )
 
             return temp_file.name
@@ -101,8 +102,9 @@ class AudioService:
                 mono=True
             )
 
+            duration_s = len(audio) / sr
             logger.info(
-                f"Audio loaded successfully ({len(audio)} samples)"
+                f"Audio loaded successfully: {len(audio)} samples, {duration_s:.2f}s, SR: {sr}Hz (Mono)"
             )
 
             return audio, sr

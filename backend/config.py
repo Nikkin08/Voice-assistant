@@ -65,7 +65,26 @@ for directory in (
 # Whisper
 # ==========================================================
 
-WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
+# Model settings (These will be automatically tuned by the service if not explicitly set)
+WHISPER_MODEL = os.getenv("WHISPER_MODEL", "auto")
+WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "auto")
+
+# Tuning parameters for maximum accuracy
+WHISPER_BEAM_SIZE = int(os.getenv("WHISPER_BEAM_SIZE", 5))
+WHISPER_BEST_OF = int(os.getenv("WHISPER_BEST_OF", 5))
+WHISPER_TEMPERATURES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+WHISPER_CONDITION_ON_PREV = os.getenv("WHISPER_CONDITION_ON_PREV", "False").lower() == "true"
+WHISPER_VAD_FILTER = os.getenv("WHISPER_VAD_FILTER", "True").lower() == "true"
+
+WHISPER_COMPRESSION_RATIO_THRESHOLD = float(os.getenv("WHISPER_COMPRESSION_RATIO_THRESHOLD", 2.4))
+WHISPER_NO_SPEECH_THRESHOLD = float(os.getenv("WHISPER_NO_SPEECH_THRESHOLD", 0.6))
+WHISPER_LOG_PROB_THRESHOLD = float(os.getenv("WHISPER_LOG_PROB_THRESHOLD", -1.0))
+
+# Prompt to bias towards proper nouns, technical terms, and Indian accents
+WHISPER_INITIAL_PROMPT = os.getenv(
+    "WHISPER_INITIAL_PROMPT",
+    "Hello! Please transcribe this in English, Tamil, Hindi, Tanglish or Hinglish accurately. Include proper nouns, movie titles, technical terms."
+)
 
 # ==========================================================
 # Voice Activity Detection

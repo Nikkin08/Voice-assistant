@@ -70,5 +70,96 @@
         "assistant": "الغناء هو فن ممتع ومتنوع يشمل العديد من الأنماط والثقافات المختلفة حول العالم. هل هناك شيء具体一点您想了解的，比如某种特定类型的歌曲或文化背景？",
         "language": "English",
         "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-28 10:23:28",
+        "user": "All right, you both, I'm sorry to get...",
+        "assistant": "It seems like you're addressing two entities, possibly as if they were present or involved in a conversation with you. Could you please clarify what you mean? Are you addressing someone or something specific, and do you want me to assist with anything related to your message?",
+        "language": "English",
+        "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-28 10:24:27",
+        "user": "ينوار بيكش",
+        "assistant": "عذراً، \"ينوار بيكش\" ليس اسم شخص معروف أو مكان م知名。我需要更多的信息来提供帮助，这个名称可能是拼写错误，或者属于某个特定的文化或地区。如果你能提供更多信息，我会很乐意尝试帮助你。",
+        "language": "English",
+        "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-29 11:26:52",
+        "user": "I just use the string on the other side. I just use the string on the other side.",
+        "assistant": "It looks like there might be some repetition. Is there anything specific you'd like to discuss or ask about using that string? Or did you maybe mean to say something else?",
+        "language": "English",
+        "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-29 11:27:28",
+        "user": "Hello, this is a clear English audio sample generated for testing purposes. Have a great day.",
+        "assistant": "Hello! That's a clear and well-formed English audio sample. Have a great day ahead! Is there anything specific you need help with today?",
+        "language": "English",
+        "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-29 12:45:36",
+        "user": "Hi.",
+        "assistant": "Hi there! How can I assist you today?",
+        "language": "English",
+        "voice": "Female"
+    },
+    {
+        "timestamp": "2026-07-29 14:15:03",
+        "user": "Bye, hello.",
+        "assistant": "Goodbye! Hello again whenever you need something!",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-29 14:15:38",
+        "user": "How do you know what is the problem with that?",
+        "assistant": "I don't actually interact with audio samples; I analyze text-based inputs. If you could provide more context or describe the issue you're facing, I'd be happy to help further.",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-29 14:29:34",
+        "user": "Hæ, hvordan er det? Det er et tækker, så er det et tækkerkab. Og det er det vores, og det er et helt vormigemmeldt.",
+        "assistant": "Hej, hvordan går det? Det klang som om du prøvede at tale på dansk, men der var en fejl i ortograpfien. Vil du give mere info eller kunne du forklare det bedre, så kan jeg hjælpe dig bedre?",
+        "language": "Unknown",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-29 15:24:46",
+        "user": "This is the space, the moon of this, Mars, I am the Chi, Vala, Tava, Chi, Moon of the Pichis, Moon of the C moon.",
+        "assistant": "It sounds like you're describing celestial bodies and names in a poetic way. Do you need information about these celestial objects or clarification on the names?",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-29 15:25:54",
+        "user": "Arocinina, Tablet song, from the dance movie called Master.",
+        "assistant": "Ah, I see. The song \"Arocinina\" comes from the dance movie \"Master.\" Is there anything specific you'd like to know about it?",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-29 15:26:46",
+        "user": "And set that, it is of new from Tamil named Master who is actually a procyan DJ.",
+        "assistant": "Oh, I understand now. \"Master\" is the name of the Tamil film where \"Arocinina\" is a song performed by Procyan, a dance producer. Did you have any specific question about this information or the song itself?",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-31 11:46:59",
+        "user": "channel of these three simple equations. Number one, what's that? For real? Number one, what's that? For real? Number one, what's that? For real?",
+        "assistant": "It looks like you're asking about three simple equations, and each time you repeat \"Number one, what's that? For real?\" It seems like you might be seeking clarification or examples of such equations. Would you like to specify which type of equation you're interested in, or do you have a particular example in mind?",
+        "language": "English",
+        "voice": "Male"
+    },
+    {
+        "timestamp": "2026-07-31 11:49:27",
+        "user": "This is what it looks like. This is what it looks like.",
+        "assistant": "Sure, here’s what it looks like. Is there a specific aspect you’d like to explore further or another topic you need help with?",
+        "language": "English",
+        "voice": "Male"
     }
 ]

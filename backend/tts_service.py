@@ -38,25 +38,29 @@ class TTSService:
     # ======================================================
 
     def get_voice(self, language, voice):
-
-        if not language or language == "string":
+        
+        # We now rely heavily on `language` which is detected from Whisper
+        if not language or language == "string" or language == "Auto":
             language = "English"
         if not voice or voice == "string":
             voice = "Female"
 
         try:
-
+            # Check the predefined VOICE_MAP
             return VOICE_MAP[voice][language]
-
         except KeyError:
-
-            logger.warning(f"Unsupported language ({language}) or voice ({voice}). Using default.")
-            if language == "Tamil":
-                return "ta-IN-PallaviNeural"
-            elif language == "Hindi":
-                return "hi-IN-SwaraNeural"
+            logger.warning(f"Unsupported language ({language}) or voice ({voice}). Using fallback.")
+            
+            # Map detected languages to appropriate edge-tts voices
+            language_lower = language.lower()
+            if "tamil" in language_lower:
+                return "ta-IN-PallaviNeural" if voice == "Female" else "ta-IN-ValluvarNeural"
+            elif "hindi" in language_lower:
+                return "hi-IN-SwaraNeural" if voice == "Female" else "hi-IN-MadhurNeural"
+            elif "arabic" in language_lower:
+                return "ar-SA-ZariyahNeural" if voice == "Female" else "ar-SA-HamedNeural"
             else:
-                return "en-US-JennyNeural"
+                return "en-US-JennyNeural" if voice == "Female" else "en-US-GuyNeural"
 
     # ======================================================
     # Generate Speech
